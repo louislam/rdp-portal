@@ -41,5 +41,8 @@ https://github.com/louislam/rdp-portal/releases/latest
 ## Development
 
 - IDE: Rider
-- .NET Framework 4.7.2
+- .NET 10 SDK（`net10.0-windows`，`win-x64`）
 - Windows Form
+- 单文件打包：Fody + Costura.Fody
+
+> 编译需要 .NET 10 SDK。在 Linux/macOS 上只能做编译验证（需附加 `-p:EnableWindowsTargeting=true`），运行时依赖 Windows（`mstsc.exe`、DPAPI 等），WinForms 界面无法跨平台实测。
