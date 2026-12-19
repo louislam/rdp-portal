@@ -50,7 +50,6 @@
 
   <ItemGroup>
     <None Include="FodyWeavers.xml" />
-    <None Include="packages.config" />
   </ItemGroup>
 
 </Project>
