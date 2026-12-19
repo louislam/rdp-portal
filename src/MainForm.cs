@@ -452,6 +452,8 @@ namespace RDP_Portal
             treeViewProfiles.ContextMenuStrip = cms;
         }
 
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool EditMode
         {
             get => _editMode;
