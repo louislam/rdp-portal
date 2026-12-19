@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Microsoft.Data.Sqlite;
 
@@ -9,8 +8,6 @@ namespace RDP_Portal
     {
         private static readonly string DbFileName = "rdp-portal.db";
         private static readonly string EncryptionKey = "RDP-Portal-2026-Secure!@#";
-        private readonly SqliteConnection _connection;
-        private bool _disposed;
 
         public static string DatabasePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, DbFileName);
 
@@ -18,9 +15,7 @@ namespace RDP_Portal
         {
             try
             {
-                var dbExists = File.Exists(DatabasePath);
-
-                if (!dbExists)
+                if (!File.Exists(DatabasePath))
                 {
                     Logger.Info("Database file not found, creating new database");
 
@@ -32,17 +27,9 @@ namespace RDP_Portal
                     File.WriteAllBytes(DatabasePath, Array.Empty<byte>());
                 }
 
-                var connectionString = new SqliteConnectionStringBuilder
-                {
-                    DataSource = DatabasePath,
-                    Mode = SqliteOpenMode.ReadWriteCreate
-                }.ToString();
-
-                _connection = new SqliteConnection(connectionString);
-                _connection.Open();
-
-                SetEncryptionKey();
-                CreateTables();
+                using var connection = CreateConnection();
+                connection.Open();
+                CreateTables(connection);
 
                 Logger.Info("Database initialized successfully");
             }
@@ -53,26 +40,27 @@ namespace RDP_Portal
             }
         }
 
-        private void SetEncryptionKey()
+        /// <summary>
+        /// 为单次操作创建一个新连接。SQLCipher 的密钥通过连接字符串下发，
+        /// 每次 Open 都会重新执行，避免连接被释放/复用后丢失密钥。
+        /// </summary>
+        public SqliteConnection CreateConnection()
         {
-            try
+            var connectionString = new SqliteConnectionStringBuilder
             {
-                using var command = _connection.CreateCommand();
-                command.CommandText = $"PRAGMA key = '{EncryptionKey}';";
-                command.ExecuteNonQuery();
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("Failed to set encryption key", ex);
-                throw;
-            }
+                DataSource = DatabasePath,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                Password = EncryptionKey
+            }.ToString();
+
+            return new SqliteConnection(connectionString);
         }
 
-        private void CreateTables()
+        private static void CreateTables(SqliteConnection connection)
         {
             try
             {
-                using var command = _connection.CreateCommand();
+                using var command = connection.CreateCommand();
                 command.CommandText = @"
                     CREATE TABLE IF NOT EXISTS Profiles (
                         Id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,26 +116,10 @@ namespace RDP_Portal
             }
         }
 
-        public SqliteConnection GetConnection()
-        {
-            return _connection;
-        }
-
         public void Dispose()
         {
-            if (!_disposed)
-            {
-                try
-                {
-                    _connection?.Close();
-                    _connection?.Dispose();
-                    _disposed = true;
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error("Error disposing database connection", ex);
-                }
-            }
+            // 连接已改为按操作创建，此类不再持有需要释放的资源；
+            // 保留 IDisposable 以兼容现有调用方。
         }
     }
 }

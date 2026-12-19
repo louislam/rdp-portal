@@ -102,6 +102,10 @@ namespace RDP_Portal
                     }
                     Filename = Path.Combine(Config.rdpDir, name + ".rdp");
                 }
+                else
+                {
+                    Filename = Config.ResolveRdpFilename(Filename);
+                }
 
                 if (!File.Exists(Filename))
                 {
@@ -135,61 +139,42 @@ namespace RDP_Portal
                     "enablecredsspsupport:",
                 };
 
-                var result = new List<string>();
-
-                foreach (var line in lines)
-                {
-                    var ok = true;
-
-                    foreach (var startKeyword in removeList)
-                    {
-                        if (line.StartsWith(startKeyword))
-                        {
-                            ok = false;
-                            break;
-                        }
-                    }
-
-                    if (ok)
-                    {
-                        result.Add(line);
-                    }
-                }
+                var generated = new List<string>();
 
                 if (Computer != "")
                 {
-                    result.Add("full address:s:" + Computer);
+                    generated.Add("full address:s:" + Computer);
                 }
 
                 if (Username != "")
                 {
-                    result.Add("username:s:" + Username);
+                    generated.Add("username:s:" + Username);
                 }
 
                 if (Password != "")
                 {
-                    result.Add("password 51:b:" + GetRDPEncryptedPassword());
+                    generated.Add("password 51:b:" + GetRDPEncryptedPassword());
                 }
 
                 if (Domain != "")
                 {
-                    result.Add("domain:s:" + Domain);
+                    generated.Add("domain:s:" + Domain);
                 }
 
-                result.Add("desktopwidth:i:" + DesktopWidth);
-                result.Add("desktopheight:i:" + DesktopHeight);
-                result.Add("screen mode id:i:" + ScreenMode);
-                result.Add("use multimon:i:" + UseMultiMon);
-                result.Add("session bpp:i:" + ColorDepth);
-                result.Add("audiomode:i:" + AudioMode);
-                result.Add("redirectprinters:i:" + RedirectPrinters);
-                result.Add("redirectclipboard:i:" + RedirectClipboard);
-                result.Add("redirectdrives:i:" + RedirectDrives);
-                result.Add("redirectports:i:" + RedirectPorts);
-                result.Add("redirectsmartcards:i:" + RedirectSmartCards);
-                result.Add("prompt for credentials:i:" + PromptForCredentials);
-                result.Add("authentication level:i:" + AuthenticationLevel);
-                result.Add("enablecredsspsupport:i:" + EnableCredSSPSupport);
+                generated.Add("desktopwidth:i:" + DesktopWidth);
+                generated.Add("desktopheight:i:" + DesktopHeight);
+                generated.Add("screen mode id:i:" + ScreenMode);
+                generated.Add("use multimon:i:" + UseMultiMon);
+                generated.Add("session bpp:i:" + ColorDepth);
+                generated.Add("audiomode:i:" + AudioMode);
+                generated.Add("redirectprinters:i:" + RedirectPrinters);
+                generated.Add("redirectclipboard:i:" + RedirectClipboard);
+                generated.Add("redirectdrives:i:" + RedirectDrives);
+                generated.Add("redirectports:i:" + RedirectPorts);
+                generated.Add("redirectsmartcards:i:" + RedirectSmartCards);
+                generated.Add("prompt for credentials:i:" + PromptForCredentials);
+                generated.Add("authentication level:i:" + AuthenticationLevel);
+                generated.Add("enablecredsspsupport:i:" + EnableCredSSPSupport);
 
                 var xBuffer = 10;
                 var yBuffer = 25;
@@ -199,12 +184,14 @@ namespace RDP_Portal
                 var top = resolution.Size.Height / 2 - DesktopHeight / 2 - yBuffer;
                 var right = resolution.Size.Width / 2 + DesktopWidth / 2 + xBuffer;
                 var bottom = resolution.Size.Height / 2 + DesktopHeight / 2 + yBuffer;
-                result.Add($"winposstr:s:0,1,{left},{top},{right},{bottom}");
+                generated.Add($"winposstr:s:0,1,{left},{top},{right},{bottom}");
 
                 if (justCreated)
                 {
-                    result.Add("promptcredentialonce:i:0");
+                    generated.Add("promptcredentialonce:i:0");
                 }
+
+                var result = RdpFile.Merge(lines, generated, removeList);
 
                 var writer = new StreamWriter(Filename, false);
 
@@ -228,9 +215,10 @@ namespace RDP_Portal
         {
             try
             {
-                if (File.Exists(Filename))
+                var path = Config.ResolveRdpFilename(Filename);
+                if (File.Exists(path))
                 {
-                    File.Delete(Filename);
+                    File.Delete(path);
                 }
             }
             catch (Exception ex)

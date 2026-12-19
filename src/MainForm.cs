@@ -30,8 +30,9 @@ namespace RDP_Portal
             }
             catch (Exception ex)
             {
+                // 不吞异常：带着未初始化的状态继续运行只会让后续操作更难定位
                 Logger.Error("Failed to initialize MainForm", ex);
-                MessageBox.Show("LOAD ERROR!");
+                throw;
             }
         }
 
@@ -280,7 +281,9 @@ namespace RDP_Portal
                     {
                         p.Delete();
                         _config.DeleteProfile(p);
-                        PopulateTree();
+
+                        selectedProfile = null;
+                        PopulateTree(selectProfile: _config.Profiles.FirstOrDefault());
                     }
                 }
                 else
@@ -306,7 +309,8 @@ namespace RDP_Portal
                             }
                         }
 
-                        PopulateTree();
+                        selectedProfile = null;
+                        PopulateTree(selectProfile: _config.Profiles.FirstOrDefault());
                     }
                 }
             });
@@ -457,6 +461,8 @@ namespace RDP_Portal
             get => _editMode;
             set
             {
+                _editMode = value;
+
                 buttonSave.Visible = value;
                 buttonCancel.Visible = value;
                 buttonOptions.Enabled = !value;
@@ -705,6 +711,33 @@ namespace RDP_Portal
             EditMode = true;
         }
 
+        private void menuNewProfile_Click(object? sender, EventArgs e)
+        {
+            if (_config == null)
+            {
+                return;
+            }
+
+            AddNewProfile();
+        }
+
+        private void menuEditProfile_Click(object? sender, EventArgs e)
+        {
+            if (treeViewProfiles.SelectedNode?.Tag is Profile)
+            {
+                SelectProfile(true);
+                EditMode = true;
+            }
+        }
+
+        private void menuDeleteProfile_Click(object? sender, EventArgs e)
+        {
+            if (treeViewProfiles.SelectedNode?.Tag is Profile)
+            {
+                buttonDelete_Click(this, EventArgs.Empty);
+            }
+        }
+
         private void buttonCancel_Click(object sender, EventArgs e)
         {
             EditMode = false;
@@ -728,25 +761,31 @@ namespace RDP_Portal
 
         private void buttonDelete_Click(object sender, EventArgs e)
         {
+            if (treeViewProfiles.SelectedNode?.Tag is not Profile toDelete)
+            {
+                return;
+            }
+
             var confirmResult = MessageBox.Show(
                 "Are you sure to delete this profile?",
                 "Confirm",
                 MessageBoxButtons.YesNo);
 
-            if (confirmResult == DialogResult.Yes)
+            if (confirmResult != DialogResult.Yes)
             {
-                if (treeViewProfiles.SelectedNode != null && treeViewProfiles.SelectedNode.Tag is Profile toDelete)
-                {
-                    toDelete.Delete();
-                    _config!.DeleteProfile(toDelete);
-                    PopulateTree();
+                return;
+            }
 
-                    if (_config.Profiles.Count == 0)
-                    {
-                        AddNewProfile();
-                        PopulateTree();
-                    }
-                }
+            toDelete.Delete();
+            _config!.DeleteProfile(toDelete);
+
+            // 清空选中态，避免右侧仍能对已删除的条目发起连接
+            selectedProfile = null;
+            PopulateTree(selectProfile: _config.Profiles.FirstOrDefault());
+
+            if (_config.Profiles.Count == 0)
+            {
+                AddNewProfile();
             }
         }
 
@@ -992,27 +1031,47 @@ namespace RDP_Portal
 
             var config = _config ?? throw new InvalidOperationException("Config not loaded");
 
-            var groupSet = new HashSet<Group>();
+            const string ungroupedName = "Ungrouped";
+
+            string GroupKeyOf(Profile p) =>
+                string.IsNullOrWhiteSpace(p.GroupName) ? ungroupedName : p.GroupName;
+
+            var groupNames = new List<string>();
 
             if (config.Groups != null)
             {
-                foreach (var g in config.Groups.Where(x => !String.IsNullOrWhiteSpace(x.GroupName)))
+                foreach (var g in config.Groups)
                 {
-                    groupSet.Add(g);
+                    if (String.IsNullOrWhiteSpace(g.GroupName)) continue;
+                    if (!groupNames.Contains(g.GroupName, StringComparer.OrdinalIgnoreCase))
+                    {
+                        groupNames.Add(g.GroupName);
+                    }
                 }
             }
 
-            var groupNames = groupSet.OrderBy(x => x);
-
-            foreach (var group in groupNames)
+            // 未分组、或所属分组已不存在的条目必须有可见归属，否则会从树中消失
+            foreach (var p in config.Profiles)
             {
-                var groupNode = new TreeNode(group.GroupName)
+                var key = GroupKeyOf(p);
+                if (!groupNames.Contains(key, StringComparer.OrdinalIgnoreCase))
+                {
+                    groupNames.Add(key);
+                }
+            }
+
+            groupNames.Sort(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var groupName in groupNames)
+            {
+                var groupNode = new TreeNode(groupName)
                 {
                     ImageIndex = 0,
                     SelectedImageIndex = 0
                 };
 
-                var profilesInGroup = config.Profiles.Where(p => (string.IsNullOrWhiteSpace(p.GroupName) ? "Ungrouped" : p.GroupName) == group.GroupName);
+                var profilesInGroup = config.Profiles.Where(p =>
+                    string.Equals(GroupKeyOf(p), groupName, StringComparison.OrdinalIgnoreCase));
                 foreach (var profile in profilesInGroup)
                 {
                     var node = new TreeNode(profile.Name)
@@ -1086,7 +1145,7 @@ namespace RDP_Portal
 
             foreach (Profile p in _config!.Profiles)
             {
-                sb.AppendLine($"\"{EscapeCsv(p.Name)}\",\"{EscapeCsv(p.Computer)}\",\"{EscapeCsv(p.Username)}\",\"{EscapeCsv(p.Domain)}\",\"{EscapeCsv(p.GroupName)}\",{p.DesktopWidth},{p.DesktopHeight},{p.ScreenMode},{p.ColorDepth},{p.AudioMode},{p.RedirectPrinters},{p.RedirectClipboard},{p.RedirectDrives},{p.RedirectPorts},{p.RedirectSmartCards},{p.PromptForCredentials}");
+                sb.AppendLine($"\"{StringUtil.EscapeCsv(p.Name)}\",\"{StringUtil.EscapeCsv(p.Computer)}\",\"{StringUtil.EscapeCsv(p.Username)}\",\"{StringUtil.EscapeCsv(p.Domain)}\",\"{StringUtil.EscapeCsv(p.GroupName)}\",{p.DesktopWidth},{p.DesktopHeight},{p.ScreenMode},{p.ColorDepth},{p.AudioMode},{p.RedirectPrinters},{p.RedirectClipboard},{p.RedirectDrives},{p.RedirectPorts},{p.RedirectSmartCards},{p.PromptForCredentials}");
             }
 
             File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
@@ -1106,12 +1165,6 @@ namespace RDP_Portal
             File.WriteAllText(path, json);
             Logger.Info($"Exported {exportData.Profiles.Count} profiles and {exportData.Groups.Count} groups to JSON: {path}");
             MessageBox.Show($"Exported {exportData.Profiles.Count} profiles and {exportData.Groups.Count} groups to {path}");
-        }
-
-        private static string EscapeCsv(string value)
-        {
-            if (value == null) return "";
-            return value.Replace("\"", "\"\"");
         }
 
         private void buttonImport_Click(object sender, EventArgs e)

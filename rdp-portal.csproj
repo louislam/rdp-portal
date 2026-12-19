@@ -53,4 +53,11 @@
     <None Include="packages.config" />
   </ItemGroup>
 
+  <!-- tests 目录属于独立测试工程，不能进入 WinForms 应用的编译项 -->
+  <ItemGroup>
+    <Compile Remove="tests/**/*.cs" />
+    <None Remove="tests/**" />
+    <EmbeddedResource Remove="tests/**" />
+  </ItemGroup>
+
 </Project>

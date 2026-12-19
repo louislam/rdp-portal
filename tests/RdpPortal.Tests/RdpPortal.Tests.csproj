@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>12</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+  <!--
+    主工程是 net8.0-windows + WinForms，无法在 Linux/CI(ubuntu) 上引用运行。
+    这里直接链接纯逻辑源文件（不复制），保证测试的就是生产代码本身。
+  -->
+  <ItemGroup>
+    <Compile Include="../../src/StringUtil.cs" Link="src/StringUtil.cs" />
+    <Compile Include="../../src/RdpFile.cs" Link="src/RdpFile.cs" />
+  </ItemGroup>
+
+</Project>

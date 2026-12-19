@@ -14,6 +14,12 @@ namespace RDP_Portal {
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MainForm));
+            menuStripMain = new System.Windows.Forms.MenuStrip();
+            fileMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            newProfileMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            editMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            editProfileMenuItem = new System.Windows.Forms.ToolStripMenuItem();
+            deleteProfileMenuItem = new System.Windows.Forms.ToolStripMenuItem();
             pictureBox1 = new System.Windows.Forms.PictureBox();
             treeViewProfiles = new System.Windows.Forms.TreeView();
             textBoxName = new System.Windows.Forms.TextBox();
@@ -52,6 +58,7 @@ namespace RDP_Portal {
             buttonAbout = new System.Windows.Forms.Button();
             checkBoxKeepOpening = new System.Windows.Forms.CheckBox();
             ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
+            menuStripMain.SuspendLayout();
             panelSettings.SuspendLayout();
             tableLayoutPanelSettings.SuspendLayout();
             panelButtons.SuspendLayout();
@@ -521,18 +528,68 @@ namespace RDP_Portal {
             checkBoxKeepOpening.UseVisualStyleBackColor = true;
             checkBoxKeepOpening.CheckedChanged += checkBoxKeepOpening_CheckedChanged;
             // 
+            // menuStripMain
+            // 
+            menuStripMain.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            fileMenuItem,
+            editMenuItem});
+            menuStripMain.Location = new System.Drawing.Point(0, 0);
+            menuStripMain.Name = "menuStripMain";
+            menuStripMain.Size = new System.Drawing.Size(628, 28);
+            menuStripMain.TabIndex = 0;
+            // 
+            // fileMenuItem
+            // 
+            fileMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            newProfileMenuItem});
+            fileMenuItem.Name = "fileMenuItem";
+            fileMenuItem.Size = new System.Drawing.Size(44, 24);
+            fileMenuItem.Text = "&File";
+            // 
+            // newProfileMenuItem
+            // 
+            newProfileMenuItem.Name = "newProfileMenuItem";
+            newProfileMenuItem.Size = new System.Drawing.Size(180, 26);
+            newProfileMenuItem.Text = "&New Connection";
+            newProfileMenuItem.Click += menuNewProfile_Click;
+            // 
+            // editMenuItem
+            // 
+            editMenuItem.DropDownItems.AddRange(new System.Windows.Forms.ToolStripItem[] {
+            editProfileMenuItem,
+            deleteProfileMenuItem});
+            editMenuItem.Name = "editMenuItem";
+            editMenuItem.Size = new System.Drawing.Size(47, 24);
+            editMenuItem.Text = "&Edit";
+            // 
+            // editProfileMenuItem
+            // 
+            editProfileMenuItem.Name = "editProfileMenuItem";
+            editProfileMenuItem.Size = new System.Drawing.Size(180, 26);
+            editProfileMenuItem.Text = "&Edit Selected";
+            editProfileMenuItem.Click += menuEditProfile_Click;
+            // 
+            // deleteProfileMenuItem
+            // 
+            deleteProfileMenuItem.Name = "deleteProfileMenuItem";
+            deleteProfileMenuItem.Size = new System.Drawing.Size(180, 26);
+            deleteProfileMenuItem.Text = "&Delete Selected";
+            deleteProfileMenuItem.Click += menuDeleteProfile_Click;
+            // 
             // MainForm
             // 
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 17F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             BackColor = System.Drawing.SystemColors.Control;
             ClientSize = new System.Drawing.Size(628, 658);
+            Controls.Add(menuStripMain);
             Controls.Add(panelSettings);
             Controls.Add(textBoxName);
             Controls.Add(treeViewProfiles);
             Controls.Add(pictureBox1);
             Controls.Add(panelBottom);
             Icon = (System.Drawing.Icon)resources.GetObject("$this.Icon");
+            MainMenuStrip = menuStripMain;
             Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             MinimumSize = new System.Drawing.Size(600, 697);
             Name = "MainForm";
@@ -540,6 +597,8 @@ namespace RDP_Portal {
             FormClosing += MainForm_FormClosing;
             Load += MainForm_Load;
             ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
+            menuStripMain.ResumeLayout(false);
+            menuStripMain.PerformLayout();
             panelSettings.ResumeLayout(false);
             tableLayoutPanelSettings.ResumeLayout(false);
             tableLayoutPanelSettings.PerformLayout();
@@ -551,6 +610,12 @@ namespace RDP_Portal {
         }
 
         private System.Windows.Forms.PictureBox pictureBox1;
+        private System.Windows.Forms.MenuStrip menuStripMain;
+        private System.Windows.Forms.ToolStripMenuItem fileMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem newProfileMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem editMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem editProfileMenuItem;
+        private System.Windows.Forms.ToolStripMenuItem deleteProfileMenuItem;
         private System.Windows.Forms.TreeView treeViewProfiles;
         private System.Windows.Forms.TextBox textBoxName;
         private System.Windows.Forms.Panel panelSettings;

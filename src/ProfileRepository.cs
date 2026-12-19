@@ -21,7 +21,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 var profiles = connection.Query<Profile>("SELECT * FROM Profiles ORDER BY Id").ToList();
                 return profiles;
             }
@@ -36,7 +36,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 var sql = @"
                     INSERT INTO Profiles (
                         Name, Filename, Computer, Username, EncryptedPassword, Domain, GroupName,
@@ -65,7 +65,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 var sql = @"
                     UPDATE Profiles SET
                         Name = @Name,
@@ -105,7 +105,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 connection.Execute("DELETE FROM Profiles WHERE Id = @Id", new { Id = id });
                 Logger.Info($"Deleted profile with ID: {id}");
             }
@@ -120,7 +120,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 return connection.Query<Group>("SELECT * FROM Groups ORDER BY GroupName").ToList();
             }
             catch (Exception ex)
@@ -134,7 +134,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 var sql = "INSERT INTO Groups (GroupName) VALUES (@GroupName); SELECT last_insert_rowid();";
                 var id = connection.ExecuteScalar<int>(sql, group);
                 Logger.Info($"Created group: {group.GroupName}");
@@ -151,7 +151,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 connection.Execute("UPDATE Groups SET GroupName = @GroupName WHERE Id = @Id", group);
                 Logger.Info($"Updated group: {group.GroupName}");
             }
@@ -166,7 +166,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 connection.Execute("DELETE FROM Groups WHERE Id = @Id", new { Id = id });
                 Logger.Info($"Deleted group with ID: {id}");
             }
@@ -181,7 +181,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 connection.Execute("DELETE FROM Groups WHERE GroupName = @GroupName", new { GroupName = groupName });
                 Logger.Info($"Deleted group: {groupName}");
             }
@@ -196,7 +196,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 return connection.ExecuteScalar<string?>("SELECT Value FROM Settings WHERE Key = @Key", new { Key = key });
             }
             catch (Exception ex)
@@ -210,7 +210,7 @@ namespace RDP_Portal
         {
             try
             {
-                using var connection = _context.GetConnection();
+                using var connection = _context.CreateConnection();
                 var sql = "INSERT OR REPLACE INTO Settings (Key, Value) VALUES (@Key, @Value)";
                 connection.Execute(sql, new { Key = key, Value = value });
             }

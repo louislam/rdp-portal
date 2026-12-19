@@ -13,7 +13,36 @@ namespace RDP_Portal
         private readonly DatabaseContext _db;
         private readonly ProfileRepository _profileRepo;
 
-        public static string rdpDir = "rdp-files";
+        public static readonly string rdpDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "rdp-files");
+
+        /// <summary>
+        /// 解析 .rdp 文件路径：绝对路径原样返回；相对路径优先落在程序目录下。
+        /// 若旧版本遗留的文件只存在于当前工作目录，则继续使用它，避免重复生成。
+        /// </summary>
+        public static string ResolveRdpFilename(string filename)
+        {
+            if (string.IsNullOrWhiteSpace(filename))
+            {
+                return "";
+            }
+
+            if (Path.IsPathRooted(filename))
+            {
+                return filename;
+            }
+
+            var portable = Path.Combine(rdpDir, Path.GetFileName(filename));
+            if (!File.Exists(portable))
+            {
+                var legacy = Path.GetFullPath(filename);
+                if (!string.Equals(legacy, portable, StringComparison.OrdinalIgnoreCase) && File.Exists(legacy))
+                {
+                    return legacy;
+                }
+            }
+
+            return portable;
+        }
 
         private Config()
         {

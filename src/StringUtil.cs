@@ -29,4 +29,10 @@ public static class StringUtil {
         return new string(Enumerable.Repeat(chars, len)
             .Select(s => s[random.Next(s.Length)]).ToArray());
     }
+
+    /// <summary>CSV 字段转义：把字段内的双引号翻倍。</summary>
+    public static string EscapeCsv(string? value) {
+        if (value == null) return "";
+        return value.Replace("\"", "\"\"");
+    }
 }

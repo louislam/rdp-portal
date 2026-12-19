@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    name: 单元测试 (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 运行纯逻辑单元测试
+        run: dotnet test tests/RdpPortal.Tests/RdpPortal.Tests.csproj -c Release --nologo
+
+  windows-build:
+    name: WinForms 构建 (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: 构建 rdp-portal
+        run: dotnet build rdp-portal.csproj -c Release --nologo
